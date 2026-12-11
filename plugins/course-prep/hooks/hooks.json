@@ -1,0 +1,4 @@
+{
+  "description": "course-prep phase router: Opus 5.5 for planning phases, Sonnet 5.5 for teaching",
+  "modules": ["./register.ts"]
+}
