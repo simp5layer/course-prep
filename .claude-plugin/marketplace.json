@@ -19,8 +19,8 @@
       "name": "learn",
       "description": "A one-to-one tutor: defines the target capability, finds the edge of what you know, plans a dependency map you approve, then teaches node by node. Mirrors the lesson into Obsidian in real time.",
       "source": {
-        "source": "github",
-        "repo": "simp5layer/learn"
+        "source": "url",
+        "url": "https://github.com/simp5layer/learn.git"
       },
       "category": "productivity",
       "homepage": "https://github.com/simp5layer/learn"
