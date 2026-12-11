@@ -55,3 +55,40 @@ def test_open_uri_quotes_spaces(tmp_path):
     vault = tmp_path / "Final Year" / "Vault"
     uri = obsidian_open.open_uri("abcdefabcdefabcd", vault, vault / "Module 2.md")
     assert uri == "obsidian://open?vault=abcdefabcdefabcd&file=Module%202"
+
+
+def test_main_stops_when_obsidian_will_not_quit(tmp_path, monkeypatch, capsys):
+    registry = tmp_path / "obsidian.json"
+    vault = tmp_path / "Vault"
+    vault.mkdir()
+    note = vault / "Course Home.md"
+    note.write_text("# home\n")
+    launched = []
+    monkeypatch.setattr(obsidian_open, "REGISTRY", registry)
+    monkeypatch.setattr(obsidian_open, "obsidian_running", lambda: True)
+    monkeypatch.setattr(obsidian_open, "quit_obsidian", lambda timeout_s=10: None)
+    monkeypatch.setattr(obsidian_open.subprocess, "run", lambda cmd, **kw: launched.append(cmd))
+    monkeypatch.delenv("COURSE_PREP_NO_LAUNCH", raising=False)
+    code = obsidian_open.main(["--vault", str(vault), "--note", str(note)])
+    assert code == 2
+    assert not registry.exists()
+    assert launched == []
+    assert "Obsidian" in capsys.readouterr().err
+
+
+def test_main_quits_registers_and_opens(tmp_path, monkeypatch, capsys):
+    registry = tmp_path / "obsidian.json"
+    vault = tmp_path / "Vault"
+    vault.mkdir()
+    note = vault / "Course Home.md"
+    note.write_text("# home\n")
+    state = {"running": True}
+    launched = []
+    monkeypatch.setattr(obsidian_open, "REGISTRY", registry)
+    monkeypatch.setattr(obsidian_open, "obsidian_running", lambda: state["running"])
+    monkeypatch.setattr(obsidian_open, "quit_obsidian", lambda timeout_s=10: state.update(running=False))
+    monkeypatch.setattr(obsidian_open.subprocess, "run", lambda cmd, **kw: launched.append(cmd))
+    monkeypatch.delenv("COURSE_PREP_NO_LAUNCH", raising=False)
+    assert obsidian_open.main(["--vault", str(vault), "--note", str(note)]) == 0
+    assert registry.exists()
+    assert launched and launched[-1][0] == "open"

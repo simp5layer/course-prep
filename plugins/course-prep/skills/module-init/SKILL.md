@@ -23,13 +23,17 @@ a submitted quiz; unsubmitted quizzes get concepts only, never their answers.
 2. If `$ARGUMENTS` names a module number, use it. Otherwise pick the first graded module whose
    Triage is not `Done`.
 3. The note is `Vault/Module <M>.md`, where M is the Coursera module number. If it already
-   exists, this is a resume: skip to Step 4.2 (link) and let `/teach` resume from its phase.
+   exists, this is a resume: run Step 4.1's `find_learn.py` to get the `learn` root, then do
+   Steps 4.2 to 4.5 (link, record, syllabus, open) and go to Step 5. `/teach` resumes from the
+   note's phase.
 
 ## Step 2 — Quiz blueprint (`quizzes/mod-XX-blueprint.md`, XX = two-digit M)
 
 1. If the blueprint exists, read it and go to Step 3.
-2. Read `quizzes/raw/mod-XX-questions.md`. If it is missing, use `course-prep:quiz-harvester`
-   (Job C) for this module's quiz first. Give it WS's absolute path.
+2. Read every `quizzes/raw/mod-XX*-questions.md` file (a module with two graded quizzes has
+   `mod-XX-questions.md` and `mod-XX-b-questions.md`). If none exists, use
+   `course-prep:quiz-harvester` (Job C) for this module's quizzes first. Give it WS's absolute
+   path. The blueprint covers every quiz of the module.
 3. Read the module's sources from the syllabus table. For long sources, ask
    `course-prep:source-indexer` for a module brief instead of reading everything yourself.
 4. Write the blueprint from `${CLAUDE_PLUGIN_ROOT}/templates/blueprint.md`:

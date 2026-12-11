@@ -10,6 +10,7 @@ Exit 0 = ready, 3 = restart Claude Code and run course-init again,
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -26,6 +27,8 @@ PACKAGE = "@playwright/mcp"
 BREW_INSTALLER = ["/bin/bash", "-c",
                   '$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)']
 SCOPES = {"user": "user", "project": "project", "local": "local"}
+BREW_DIRS = ["/opt/homebrew/bin", "/usr/local/bin"]
+SHELLENV_HINT = "open a new Terminal window"
 
 
 def parse_mcp_get(text: str) -> dict:
@@ -68,6 +71,28 @@ def _run(cmd) -> subprocess.CompletedProcess:
         return subprocess.CompletedProcess(cmd, 127, "", str(exc))
 
 
+def _action_env() -> dict:
+    """The environment install actions run in: Homebrew's folders first on PATH, so a
+    just-installed brew, node or npx works in this same run."""
+    env = dict(os.environ)
+    rest = [p for p in env.get("PATH", "").split(":") if p and p not in BREW_DIRS]
+    env["PATH"] = ":".join(BREW_DIRS + rest)
+    return env
+
+
+def _run_action(cmd) -> subprocess.CompletedProcess:
+    """Run an install action: no time limit (brew can take many minutes), never raises."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, env=_action_env())
+    except OSError as exc:
+        return subprocess.CompletedProcess(cmd, 127, "", str(exc))
+
+
+def _brew_path():
+    return shutil.which("brew") or next(
+        (str(Path(d) / "brew") for d in BREW_DIRS if (Path(d) / "brew").exists()), None)
+
+
 def _which(name):
     return shutil.which(name) or next(
         (str(p) for p in (Path("/opt/homebrew/bin") / name, Path("/usr/local/bin") / name) if p.exists()), None)
@@ -90,7 +115,9 @@ def check_all() -> dict:
     else:
         detail = f"ok ({mcp['version_spec']}, {mcp['scope']} scope)"
     report["playwright"] = {"ok": detail.startswith("ok"), "detail": detail, "mcp": mcp}
-    report["brew"] = {"ok": _which("brew") is not None, "detail": _which("brew") or "missing"}
+    brew = _brew_path()
+    report["brew"] = {"ok": brew is not None, "detail": brew or "missing",
+                      "on_path": shutil.which("brew") is not None}
     report["node"] = {"ok": _which("npx") is not None, "detail": _which("npx") or "missing"}
     report["chrome"] = {"ok": has_chrome, "detail": "Google Chrome" if has_chrome else "no Google Chrome"}
     venv_py = VENV_DIR / "bin" / "python"
@@ -107,20 +134,28 @@ def check_all() -> dict:
     return report
 
 
-def _action(cmd, why, needs_restart=False, manual=False):
-    return {"cmd": cmd, "why": why, "needs_restart": needs_restart, "manual": manual}
+def _action(cmd, why, needs_restart=False, manual=False, new_terminal=False):
+    return {"cmd": cmd, "why": why, "needs_restart": needs_restart, "manual": manual,
+            "new_terminal": new_terminal}
 
 
 def plan_fixes(report: dict) -> list:
     actions = []
-    has_brew = report["brew"]["ok"]
+    brew = report["brew"]
+    has_brew = brew["ok"]
+    brew_cmd = brew.get("detail") if has_brew and brew.get("detail") else "brew"
     if not has_brew:
-        actions.append(_action(BREW_INSTALLER, "Homebrew installs the other tools (asks for your Mac password)",
-                               manual=True))
+        actions.append(_action(BREW_INSTALLER, "Homebrew installs the other tools. Run this in the Terminal app "
+                               "(not inside Claude Code): it asks for your Mac password", manual=True))
+    elif not brew.get("on_path", True):
+        shellenv = f'eval "$({brew_cmd} shellenv)"'
+        actions.append(_action(["/bin/sh", "-c", f"printf '\\n%s\\n' '{shellenv}' >> \"$HOME/.zprofile\""],
+                               f"Homebrew is installed but not on your PATH; {SHELLENV_HINT} afterwards",
+                               needs_restart=True, new_terminal=True))
     for key, formula in (("node", ["node"]), ("pdftotext", ["poppler"]), ("ffmpeg", ["ffmpeg"]),
                          ("obsidian", ["--cask", "obsidian"])):
         if not report[key]["ok"]:
-            actions.append(_action(["brew", "install", *formula], f"{key} is missing", manual=not has_brew))
+            actions.append(_action([brew_cmd, "install", *formula], f"{key} is missing", manual=not has_brew))
     if not report["venv_pypdf"]["ok"]:
         actions.append(_action(["python3", "-m", "venv", str(VENV_DIR)], "private Python for course-prep"))
         actions.append(_action([str(VENV_DIR / "bin" / "pip"), "install", "--quiet", "pypdf"],
@@ -154,22 +189,24 @@ def main(argv=None) -> int:
     actions = plan_fixes(report)
     manual = [a for a in actions if a["manual"]]
     restart = False
+    new_terminal = False
     if args.fix and not args.dry_run:
         for action in actions:
             if action["manual"]:
                 continue
-            result = _run(action["cmd"]) if action["cmd"][0] != "npx" else subprocess.run(
-                action["cmd"], capture_output=True, text=True)
+            result = _run_action(action["cmd"])
             action["exit"] = result.returncode
             if result.returncode != 0:
                 action["error"] = (result.stderr or result.stdout)[-500:]
                 manual.append(action)
                 break
             restart = restart or action["needs_restart"]
+            new_terminal = new_terminal or action["new_terminal"]
     else:
         restart = any(a["needs_restart"] for a in actions)
+        new_terminal = any(a["new_terminal"] for a in actions)
     print(json.dumps({"report": report, "actions": actions, "restart_required": restart,
-                      "manual_steps": manual}, indent=2))
+                      "new_terminal": new_terminal, "manual_steps": manual}, indent=2))
     if manual:
         return 4
     return 3 if restart else 0

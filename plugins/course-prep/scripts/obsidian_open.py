@@ -90,6 +90,10 @@ def main(argv=None) -> int:
     (vault / ".obsidian").mkdir(parents=True, exist_ok=True)
     if not no_launch and registered_id(REGISTRY, vault) is None and obsidian_running():
         quit_obsidian()
+        if obsidian_running():
+            print("Obsidian did not close, so this course's vault could not be added to it. "
+                  "Quit Obsidian (Cmd+Q) and run this step again.", file=sys.stderr)
+            return 2
     vault_id, added = register_vault(REGISTRY, vault)
     uri = open_uri(vault_id, vault, note)
     print(json.dumps({"vault_id": vault_id, "registered": added, "uri": uri}))

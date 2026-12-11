@@ -128,3 +128,71 @@ def test_plan_old_learn_is_manual():
     actions = check_env.plan_fixes(report)
     assert actions[0]["manual"] is True
     assert actions[0]["cmd"] == ["/plugin", "install", "learn@course-prep"]
+
+
+# ---- fix runner (main) ----------------------------------------------------
+
+import json as _json
+import subprocess as _subprocess
+
+
+def _fresh_mac_report():
+    report = ok_report(node={"ok": False, "detail": "missing"}, chrome={"ok": False, "detail": "no Google Chrome"},
+                       playwright={"ok": False, "detail": "missing", "mcp": check_env.parse_mcp_get(MISSING)})
+    report["brew"] = {"ok": True, "detail": "/opt/homebrew/bin/brew", "on_path": True}
+    return report
+
+
+def _stub_run(monkeypatch, calls, missing=()):
+    def fake_run(cmd, *args, **kwargs):
+        calls.append((cmd, kwargs))
+        if cmd[0] in missing:
+            raise FileNotFoundError(cmd[0])
+        return _subprocess.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(check_env.subprocess, "run", fake_run)
+
+
+def test_fix_survives_missing_npx(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(check_env, "check_all", _fresh_mac_report)
+    _stub_run(monkeypatch, calls, missing=("npx",))
+    code = check_env.main(["--fix"])
+    out = _json.loads(capsys.readouterr().out)
+    assert code in (3, 4)
+    assert "actions" in out
+
+
+def test_install_actions_have_no_timeout(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(check_env, "check_all", _fresh_mac_report)
+    _stub_run(monkeypatch, calls)
+    check_env.main(["--fix"])
+    brew_calls = [kw for cmd, kw in calls if cmd[1:3] == ["install", "node"]]
+    assert brew_calls and brew_calls[0].get("timeout") is None
+
+
+def test_actions_run_with_homebrew_on_path(monkeypatch, capsys):
+    calls = []
+    monkeypatch.setattr(check_env, "check_all", _fresh_mac_report)
+    _stub_run(monkeypatch, calls)
+    check_env.main(["--fix"])
+    env = calls[0][1].get("env") or {}
+    assert env.get("PATH", "").split(":")[0] == "/opt/homebrew/bin"
+
+
+def test_brew_install_uses_absolute_path():
+    report = ok_report(ffmpeg={"ok": False, "detail": "missing"})
+    report["brew"] = {"ok": True, "detail": "/opt/homebrew/bin/brew", "on_path": True}
+    cmds = [a["cmd"] for a in check_env.plan_fixes(report)]
+    assert ["/opt/homebrew/bin/brew", "install", "ffmpeg"] in cmds
+
+
+def test_plan_brew_off_path_adds_shellenv():
+    report = ok_report()
+    report["brew"] = {"ok": True, "detail": "/opt/homebrew/bin/brew", "on_path": False}
+    actions = check_env.plan_fixes(report)
+    assert len(actions) == 1
+    assert "brew shellenv" in " ".join(actions[0]["cmd"])
+    assert ".zprofile" in " ".join(actions[0]["cmd"])
+    assert actions[0]["needs_restart"] is True
+    assert actions[0]["new_terminal"] is True

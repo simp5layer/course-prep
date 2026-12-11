@@ -32,7 +32,8 @@ Pick the mode from `$ARGUMENTS`, or from what the learner asked.
 
 ## Mode B — Quiz concept blueprint
 
-1. Read `quizzes/raw/mod-XX-questions.md`. Only if it is missing, harvest it (Job C).
+1. Read every `quizzes/raw/mod-XX*-questions.md` for the module. Only if none exists, harvest
+   (Job C).
 2. Map each question to the module's sources and write `quizzes/mod-XX-blueprint.md` from
    `${CLAUDE_PLUGIN_ROOT}/templates/blueprint.md`: per-question concept inventory (**zero answers,
    zero solved numbers**), source and gap mapping (flag lecture-only or cross-chapter items),
@@ -41,7 +42,7 @@ Pick the mode from `$ARGUMENTS`, or from what the learner asked.
 
 ## Mode C — Post-attempt gap extraction
 
-1. Use the harvested results in `quizzes/raw/mod-XX-questions.md` (your answer and
+1. Use the harvested results in `quizzes/raw/mod-XX*-questions.md` (your answer and
    correct/incorrect per question). Re-harvest (Job C) only if the learner made a newer attempt,
    or ingest feedback the learner pastes.
 2. For each missed or guessed question, write a **conceptual** entry (not an answer dump) into
@@ -52,6 +53,7 @@ Pick the mode from `$ARGUMENTS`, or from what the learner asked.
    - **Observed error or gap pattern** (misconception, sign or unit slip, missing derivation)
    - **Surgical patch node** to teach and verify
 3. Update the module's Score column in `COURSE-SYLLABUS.md`.
-4. Patch with `/teach` on the existing `Vault/Module <M>.md` (add the diagnostic to its
-   `sources:`), verify transfer on fresh questions, then let the learner retake cleanly if they
-   want a higher grade.
+4. Add the diagnostic to the `sources:` of `Vault/Module <M>.md`, then run
+   `/course-prep:module-init <M>`: it re-links the note for the live Obsidian mirror and the
+   model switch, and resumes `/teach` there. Patch only the diagnosed gaps, verify transfer on
+   fresh questions, then let the learner retake cleanly if they want a higher grade.

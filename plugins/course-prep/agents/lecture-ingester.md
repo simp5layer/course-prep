@@ -20,7 +20,8 @@ login wall or CAPTCHA, stop and return `NEEDS_LOGIN` with the URL as the first l
 2. For each lecture, open it and find the download links (the lecture page's "Downloads" or
    "Download" menu: transcript `.txt`, subtitles `.vtt`, slides `.pdf`/`.pptx`). Collect the
    links' `href` values with `browser_evaluate`.
-3. Fetch each file with `curl -L -o <path> "<url>"`. If curl gets an error page or HTML, fetch it
+3. Fetch each file with `curl -L -o "<path>" "<url>"`. Quote every path in every command:
+   course folders often contain spaces. If curl gets an error page or HTML, fetch it
    in the page instead: `browser_evaluate` with
    `async () => (await fetch(url, { credentials: 'include' })).text()` and `filename` set to the
    target path (text files only).
@@ -38,7 +39,7 @@ The caller names a lecture and one or more timestamps (for example an equation o
 1. Download that lecture's video (the lowest resolution that keeps slide text readable, usually
    720p) to `<workspace>/sources/lectures/mod-XX/video/NN.mp4` with `curl -L`.
 2. Run:
-   `python3 "<scripts folder>/grab_frames.py" --video <mp4> --at HH:MM:SS [--at ...] --out-dir <workspace>/sources/lectures/mod-XX/frames`
+   `python3 "<scripts folder>/grab_frames.py" --video "<mp4>" --at HH:MM:SS [--at ...] --out-dir "<workspace>/sources/lectures/mod-XX/frames"`
    (the caller gives you the plugin's scripts folder)
 3. Return the frame paths. The caller reads them as images.
 
@@ -47,7 +48,7 @@ The caller names a lecture and one or more timestamps (for example an equation o
 1. Download the video as in Job B.
 2. If `~/.course-prep/venv/bin/mlx_whisper` is missing, install it:
    `~/.course-prep/venv/bin/pip install --quiet mlx-whisper`
-3. Run `~/.course-prep/venv/bin/mlx_whisper <mp4> --model mlx-community/whisper-large-v3-turbo -f txt -o <folder>`
+3. Run `~/.course-prep/venv/bin/mlx_whisper "<mp4>" --model mlx-community/whisper-large-v3-turbo -f txt -o "<folder>"`
    and save the result as `NN-<slug>.txt`. Mark it `(machine transcript)` in `index.md`.
 
 ## What you return

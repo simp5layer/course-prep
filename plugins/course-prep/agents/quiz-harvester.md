@@ -49,7 +49,10 @@ For each quiz URL you are given:
    `<workspace>/quizzes/raw/figures/mod-XX-qN.png`.
 3. **Unsubmitted, untimed:** open the quiz, read the questions, and leave by navigating to the
    quiz's overview URL. Do not click anything inside the question area.
-4. Write `<workspace>/quizzes/raw/mod-XX-questions.md` (two-digit module number):
+4. Write `<workspace>/quizzes/raw/mod-XX-questions.md` (two-digit module number). If the same
+   module has more than one graded quiz, the second is `mod-XX-b-questions.md`, the third
+   `mod-XX-c-questions.md`, in the order the Grades page lists them. Never overwrite another
+   quiz's file:
 
 ```markdown
 # Module XX quiz — <quiz title>

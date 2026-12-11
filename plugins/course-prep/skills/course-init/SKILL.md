@@ -35,14 +35,19 @@ submission: questions only, never answers; skip timed ones.
 
 ## Step 2 — Environment (`setup.env_ok`)
 
-1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_env.py" --fix` and read its JSON.
-2. **Exit 4 (manual step):** show each `manual_steps` item in plain words. For a shell command,
-   tell the learner to type it at the prompt with a leading `!` (for example the Homebrew
-   installer, which asks for their Mac password). For `/plugin install learn@course-prep`, tell
-   them to run it. Then stop: they run `/course-prep:course-init` again afterwards.
-3. **Exit 3 (restart):** Playwright MCP was just installed or updated. Set
-   `setup.restart_pending=true`, then tell the learner: "Quit Claude Code, start it again in
-   this folder, and run `/course-prep:course-init` again. Everything done so far is kept." Stop.
+1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_env.py" --fix` with the Bash tool's
+   timeout set to 600000 (installs can take minutes), and read its JSON. If the command is cut
+   off, run it again: it skips whatever is already installed.
+2. **Exit 4 (manual step):** show each `manual_steps` item in plain words, with its command
+   ready to paste. The Homebrew installer must be run in the **Terminal app**, not inside
+   Claude Code, because it asks for the Mac password. For `/plugin install learn@course-prep`,
+   tell them to run it here. Then stop: they run `/course-prep:course-init` again afterwards.
+3. **Exit 3 (restart):** Playwright MCP was installed or updated, or Homebrew was added to the
+   PATH. Set `setup.restart_pending=true`. If the JSON has `"new_terminal": true`, tell the
+   learner: "Quit Claude Code, close this Terminal window, open a new one, go back to this
+   folder, start `claude` and run `/course-prep:course-init` again." Otherwise: "Quit Claude
+   Code, start it again in this folder, and run `/course-prep:course-init` again." Add that
+   everything done so far is kept. Stop.
 4. **Exit 0:** check that this session actually has the Playwright tools
    (`mcp__playwright__browser_navigate`). If not, treat it as exit 3. Otherwise set
    `setup.env_ok=true` and `setup.restart_pending=false`.
@@ -55,7 +60,8 @@ absolute path.
   to log in there and say when done, then repeat. The browser remembers the login afterwards.
 - The page offers "Enroll" instead of grades: tell the learner this Coursera account is not
   enrolled in the course (they may be logged in with another account) and stop.
-- Otherwise keep the Grades table it returns and set `setup.login_ok=true`.
+- Otherwise save the Grades table it returns to `.course-prep/grades.md` and set
+  `setup.login_ok=true`. Later steps read this file; if it is ever missing, run Job A again.
 
 ## Step 4 — Syllabus (`setup.syllabus`)
 
@@ -64,13 +70,16 @@ absolute path.
    pass `--html <file>`.)
 2. `course-prep:quiz-harvester`, Job B: Course Info and readings — every textbook named
    (primary vs. supplementary, exact edition), grading, passing threshold, attempt policy.
+   Save its findings to `.course-prep/course-info.md`. Later steps read this file; if it is
+   ever missing, run Job B again.
 3. If the program or exam the learner is studying for is unknown, ask once in one line and store
    it as `program` in the state.
 4. Set `setup.syllabus=true`.
 
 ## Step 5 — Sources (`setup.sources`: `textbook`, `lectures` or `both`)
 
-Decide from Step 4, checking the textbook **count** and **exact edition** before downloading:
+Decide from `.course-prep/course-info.md` and `.course-prep/public-syllabus.md`, checking the
+textbook **count** and **exact edition** before downloading:
 
 - **Exactly one verified open-access textbook whose edition matches the modules** (OpenStax,
   Internet Archive, LibreTexts, MIT OCW, university repositories):
@@ -89,13 +98,14 @@ Run Playwright agents one at a time (they share one browser profile).
 
 ## Step 6 — Harvest every graded quiz (`setup.quizzes`)
 
-`course-prep:quiz-harvester`, Job C, with every graded quiz URL from the Grades table and its
-module number, about four quizzes per agent call. Each writes `quizzes/raw/mod-XX-questions.md`.
+`course-prep:quiz-harvester`, Job C, with every graded quiz URL from `.course-prep/grades.md`
+and its module number, about four quizzes per agent call. Each writes `quizzes/raw/mod-XX-questions.md`.
 Check every expected file exists; re-run any that are missing.
 
 ## Step 7 — Scaffold the folder (`setup.scaffolded`)
 
-From `${CLAUDE_PLUGIN_ROOT}/templates/`, filling every `{{...}}` from what Steps 3–6 found:
+From `${CLAUDE_PLUGIN_ROOT}/templates/`, filling every `{{...}}` from `.course-prep/grades.md`,
+`.course-prep/course-info.md`, `.course-prep/public-syllabus.md` and Steps 5–6:
 
 1. `COURSE-SYLLABUS.md` — program context, verified grading and attempt policy, textbook or
    lecture sources, and the full table: Mod · Module Title · Local Source Files · Graded

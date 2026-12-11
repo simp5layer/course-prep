@@ -19,7 +19,8 @@ Quiz-first Coursera study for Claude Code. Give it a Coursera course and it:
 
 Everything else (Playwright, Obsidian, ffmpeg, poppler, a private Python for PDF splitting) is
 checked and installed by the first command. If Homebrew is missing, Claude shows you one
-command to run; it asks for your Mac password.
+command to paste into the **Terminal app** (it asks for your Mac password), then you run the
+first command again.
 
 ## Install
 
