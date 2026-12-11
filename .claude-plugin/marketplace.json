@@ -1,0 +1,29 @@
+{
+  "name": "course-prep",
+  "owner": {
+    "name": "simp5layer",
+    "url": "https://github.com/simp5layer"
+  },
+  "metadata": {
+    "description": "Quiz-first Coursera course prep for Claude Code: lessons taught with the learn plugin and kept live in Obsidian, with automatic Opus/Sonnet switching."
+  },
+  "plugins": [
+    {
+      "name": "course-prep",
+      "description": "Sets up a Coursera course workspace, reads every quiz, and runs 30-minute quiz-first lessons with the learn plugin, switching between Opus 5.5 and Sonnet 5.5 by lesson phase.",
+      "source": "./plugins/course-prep",
+      "category": "productivity",
+      "homepage": "https://github.com/simp5layer/course-prep"
+    },
+    {
+      "name": "learn",
+      "description": "A one-to-one tutor: defines the target capability, finds the edge of what you know, plans a dependency map you approve, then teaches node by node. Mirrors the lesson into Obsidian in real time.",
+      "source": {
+        "source": "github",
+        "repo": "simp5layer/learn"
+      },
+      "category": "productivity",
+      "homepage": "https://github.com/simp5layer/learn"
+    }
+  ]
+}

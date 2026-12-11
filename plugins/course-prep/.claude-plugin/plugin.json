@@ -1,0 +1,16 @@
+{
+  "name": "course-prep",
+  "version": "0.1.0",
+  "description": "Quiz-first Coursera course prep: maps the syllabus, reads every quiz, and teaches 30-minute lessons with the learn plugin in Obsidian, switching automatically between Opus 5.5 and Sonnet 5.5.",
+  "author": {
+    "name": "simp5layer",
+    "url": "https://github.com/simp5layer"
+  },
+  "homepage": "https://github.com/simp5layer/course-prep",
+  "repository": "https://github.com/simp5layer/course-prep",
+  "license": "MIT",
+  "keywords": ["coursera", "study", "quiz", "obsidian", "learn", "tutor"],
+  "dependencies": [
+    { "name": "learn", "version": ">=0.2.0" }
+  ]
+}
